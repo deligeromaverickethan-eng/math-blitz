@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Blitz — Arcade Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #10132a;
+    --bg-2: #171b3a;
+    --cyan: #4ce0d2;
+    --magenta: #ff5da2;
+    --yellow: #ffd166;
+    --ink: #edeeff;
+    --ink-dim: #9aa0c9;
+    --panel: #1c2044;
+    --danger: #ff5d5d;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(76,224,210,0.10), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(255,93,162,0.12), transparent 45%),
+      var(--bg);
+    font-family:'Space Grotesk', sans-serif;
+    color: var(--ink);
+    padding: 24px;
+  }
+
+  .cabinet{
+    width: 100%;
+    max-width: 560px;
+    background: linear-gradient(180deg, var(--bg-2), var(--panel));
+    border-radius: 22px;
+    border: 2px solid rgba(255,255,255,0.06);
+    box-shadow:
+      0 0 0 6px rgba(0,0,0,0.25) inset,
+      0 30px 60px -20px rgba(0,0,0,0.6);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cabinet::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.025) 0px,
+      rgba(255,255,255,0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+    mix-blend-mode: overlay;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 18px;
+    position:relative;
+  }
+
+  .title{
+    font-family:'Silkscreen', monospace;
+    font-size: 1.15rem;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(76,224,210,0.55);
+  }
+
+  .readout{
+    display:flex;
+    gap:10px;
+  }
+
+  .led{
+    font-family:'Silkscreen', monospace;
+    font-size: 0.78rem;
+    background: #0a0c1e;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 6px 10px;
+    text-align:center;
+    min-width: 64px;
+  }
+  .led .n{
+    display:block;
+    font-size: 1.05rem;
+    margin-top: 2px;
+  }
+  .led.score .n{ color: var(--yellow); text-shadow:0 0 8px rgba(255,209,102,0.6); }
+  .led.q .n{ color: var(--magenta); text-shadow:0 0 8px rgba(255,93,162,0.6); }
+  .led.time .n{ color: var(--cyan); text-shadow:0 0 8px rgba(76,224,210,0.6); }
+  .led.time.warn .n{
+    color: var(--danger);
+    text-shadow: 0 0 8px rgba(255,93,93,0.7);
+    animation: pulse 0.6s steps(1) infinite;
+  }
+  @keyframes pulse{
+    0%, 49%{ opacity: 1; }
+    50%, 100%{ opacity: 0.35; }
+  }
+
+  .timer-track{
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    overflow:hidden;
+    margin-bottom: 14px;
+  }
+  .timer-fill{
+    height:100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--yellow));
+    transition: width 1s linear, background 0.3s ease;
+    transform-origin: left;
+  }
+  .timer-fill.warn{
+    background: linear-gradient(90deg, var(--yellow), var(--danger));
+  }
+
+  .progress-track{
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    overflow:hidden;
+    margin-bottom: 22px;
+  }
+  .progress-fill{
+    height:100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    transition: width 0.35s ease;
+  }
+
+  .screen{
+    position: relative;
+    z-index: 1;
+  }
+
+  .question-card{
+    background: #0d1030;
+    border-radius: 16px;
+    padding: 28px 22px;
+    text-align:center;
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 18px;
+  }
+
+  .eyebrow{
+    font-family:'Silkscreen', monospace;
+    font-size: 0.68rem;
+    color: var(--ink-dim);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  .question-text{
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .options{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .opt{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    background: var(--panel);
+    color: var(--ink);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 10px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .opt:hover:not(:disabled){
+    transform: translateY(-2px);
+    border-color: var(--cyan);
+  }
+  .opt:active:not(:disabled){ transform: translateY(0px) scale(0.98); }
+  .opt:disabled{ cursor: default; }
+
+  .opt.correct{
+    background: rgba(76,224,210,0.18);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .opt.wrong{
+    background: rgba(255,93,93,0.16);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .feedback{
+    min-height: 22px;
+    text-align:center;
+    font-family:'Silkscreen', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    margin-top: 14px;
+    color: var(--ink-dim);
+  }
+  .feedback.good{ color: var(--cyan); }
+  .feedback.bad{ color: var(--danger); }
+
+  /* Results screen */
+  .results{
+    text-align:center;
+    padding: 20px 6px 6px;
+  }
+  .results .big-score{
+    font-family:'Silkscreen', monospace;
+    font-size: 3.2rem;
+    color: var(--yellow);
+    text-shadow: 0 0 18px rgba(255,209,102,0.5);
+    margin: 6px 0 4px;
+  }
+  .results .verdict{
+    font-size: 1.1rem;
+    color: var(--ink-dim);
+    margin-bottom: 22px;
+  }
+  .replay-btn{
+    font-family:'Silkscreen', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    color: #0a0c1e;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 22px;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .replay-btn:hover{ filter: brightness(1.08); }
+  .replay-btn:active{ transform: scale(0.98); }
+
+  /* Title screen */
+  .title-screen{
+    text-align:center;
+    padding: 34px 6px 10px;
+  }
+  .title-screen .eyebrow{ margin-bottom: 18px; }
+  .logo{
+    font-family:'Silkscreen', monospace;
+    font-size: 2.6rem;
+    line-height: 1.25;
+    margin: 0 0 6px;
+  }
+  .logo span{
+    display:block;
+  }
+  .logo .word-math{
+    color: var(--cyan);
+    text-shadow: 0 0 16px rgba(76,224,210,0.55);
+  }
+  .logo .word-blitz{
+    color: var(--magenta);
+    text-shadow: 0 0 16px rgba(255,93,162,0.55);
+  }
+  .tagline{
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    margin-bottom: 30px;
+  }
+  .start-btn{
+    font-family:'Silkscreen', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 1.5px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    color: #0a0c1e;
+    border: none;
+    border-radius: 10px;
+    padding: 16px 22px;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .start-btn:hover{ filter: brightness(1.08); }
+  .start-btn:active{ transform: scale(0.98); }
+
+  .press-start{
+    margin-top: 18px;
+    font-family:'Silkscreen', monospace;
+    font-size: 0.7rem;
+    color: var(--yellow);
+    letter-spacing: 1px;
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{
+    0%, 49%{ opacity: 1; }
+    50%, 100%{ opacity: 0; }
+  }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width: 420px){
+    .question-text{ font-size: 1.4rem; }
+    .options{ grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cabinet">
+  <header>
+    <div class="title">MATH BLITZ</div>
+    <div class="readout">
+      <div class="led q">Q<span class="n" id="qCounter">0/10</span></div>
+      <div class="led time" id="timeLed">TIME<span class="n" id="timeCounter">10</span></div>
+      <div class="led score">SCORE<span class="n" id="scoreCounter">0</span></div>
+    </div>
+  </header>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="screen">
+    <div id="titleView" class="title-screen">
+      <div class="eyebrow">ARCADE MATH CHALLENGE</div>
+      <h1 class="logo">
+        <span class="word-math">MATH</span><span class="word-blitz">BLITZ</span>
+      </h1>
+      <div class="tagline">You up to the Math Challenge >:)</div>
+      <button class="start-btn" id="startBtn">START GAME</button>
+      <div class="press-start">PRESS START TO BEGIN</div>
+    </div>
+
+    <div id="quizView" class="hidden">
+      <div class="question-card">
+        <div class="eyebrow" id="qLabel">QUESTION 1 OF 10</div>
+        <div class="question-text" id="questionText">Loading…</div>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="options" id="optionsGrid"></div>
+      <div class="feedback" id="feedback">&nbsp;</div>
+    </div>
+
+    <div id="resultsView" class="results hidden">
+      <div class="eyebrow">FINAL SCORE</div>
+      <div class="big-score" id="finalScore">0/10</div>
+      <div class="verdict" id="verdictText">Nice run.</div>
+      <button class="replay-btn" id="replayBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---- 30 math questions, each with a correct answer + 3 distractors ----
+  const QUESTION_BANK = [
+    { q: "7 + 15",           a: 22 },
+    { q: "23 − 9",           a: 14 },
+    { q: "6 × 7",            a: 42 },
+    { q: "81 ÷ 9",           a: 9  },
+    { q: "12 + 29",          a: 41 },
+    { q: "50 − 18",          a: 32 },
+    { q: "8 × 9",            a: 72 },
+    { q: "144 ÷ 12",         a: 12 },
+    { q: "15 + 27 + 8",      a: 50 },
+    { q: "100 − 37",         a: 63 },
+    { q: "9 × 11",           a: 99 },
+    { q: "13²",              a: 169 },
+    { q: "√64",              a: 8  },
+    { q: "36 ÷ 4",           a: 9  },
+    { q: "17 + 46",          a: 63 },
+    { q: "5 × 13",           a: 65 },
+    { q: "90 − 56",          a: 34 },
+    { q: "7²",               a: 49 },
+    { q: "121 ÷ 11",         a: 11 },
+    { q: "3 × 8 × 2",        a: 48 },
+    { q: "68 + 19",          a: 87 },
+    { q: "200 − 84",         a: 116 },
+    { q: "4 × 25",           a: 100 },
+    { q: "√144",             a: 12 },
+    { q: "9 + 9 + 9 + 9",    a: 36 },
+    { q: "77 − 28",          a: 49 },
+    { q: "6²",               a: 36 },
+    { q: "150 ÷ 6",          a: 25 },
+    { q: "8 × 12",           a: 96 },
+    { q: "45 + 38",          a: 83 }
+  ];
+
+  const TOTAL_ROUNDS = 10;
+  const TIME_LIMIT = 10; // seconds per question
+
+  let roundQuestions = [];
+  let currentIndex = 0;
+  let score = 0;
+  let locked = false;
+  let timeLeft = TIME_LIMIT;
+  let timerInterval = null;
+
+  const qText = document.getElementById('questionText');
+  const qLabel = document.getElementById('qLabel');
+  const optionsGrid = document.getElementById('optionsGrid');
+  const feedback = document.getElementById('feedback');
+  const scoreCounter = document.getElementById('scoreCounter');
+  const qCounter = document.getElementById('qCounter');
+  const progressFill = document.getElementById('progressFill');
+  const timeLed = document.getElementById('timeLed');
+  const timeCounter = document.getElementById('timeCounter');
+  const timerFill = document.getElementById('timerFill');
+  const titleView = document.getElementById('titleView');
+  const quizView = document.getElementById('quizView');
+  const resultsView = document.getElementById('resultsView');
+  const finalScore = document.getElementById('finalScore');
+  const verdictText = document.getElementById('verdictText');
+  const replayBtn = document.getElementById('replayBtn');
+  const startBtn = document.getElementById('startBtn');
+
+  function shuffle(arr){
+    const copy = [...arr];
+    for(let i = copy.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function makeDistractors(correct){
+    const set = new Set([correct]);
+    while(set.size < 4){
+      const offset = Math.floor(Math.random() * 10) + 1;
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      let candidate = correct + sign * offset;
+      if(candidate < 0) candidate = correct + offset;
+      set.add(candidate);
+    }
+    return shuffle([...set]);
+  }
+
+  function startGame(){
+    stopTimer();
+    roundQuestions = shuffle(QUESTION_BANK).slice(0, TOTAL_ROUNDS);
+    currentIndex = 0;
+    score = 0;
+    locked = false;
+    scoreCounter.textContent = score;
+    titleView.classList.add('hidden');
+    resultsView.classList.add('hidden');
+    quizView.classList.remove('hidden');
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    locked = false;
+    feedback.textContent = '\u00A0';
+    feedback.className = 'feedback';
+
+    const current = roundQuestions[currentIndex];
+    qLabel.textContent = `QUESTION ${currentIndex + 1} OF ${TOTAL_ROUNDS}`;
+    qCounter.textContent = `${currentIndex + 1}/${TOTAL_ROUNDS}`;
+    qText.textContent = current.q + " = ?";
+    progressFill.style.width = `${(currentIndex / TOTAL_ROUNDS) * 100}%`;
+
+    const choices = makeDistractors(current.a);
+    optionsGrid.innerHTML = '';
+    choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = choice;
+      btn.addEventListener('click', () => handleAnswer(btn, choice, current.a));
+      optionsGrid.appendChild(btn);
+    });
+
+    startTimer(current.a);
+  }
+
+  function startTimer(correctAnswer){
+    stopTimer();
+    timeLeft = TIME_LIMIT;
+    updateTimerDisplay();
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerDisplay();
+      if(timeLeft <= 0){
+        stopTimer();
+        handleTimeout(correctAnswer);
+      }
+    }, 1000);
+  }
+
+  function stopTimer(){
+    if(timerInterval){
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function updateTimerDisplay(){
+    timeCounter.textContent = timeLeft;
+    const pct = (timeLeft / TIME_LIMIT) * 100;
+    timerFill.style.width = `${Math.max(pct, 0)}%`;
+
+    const isWarn = timeLeft <= 3;
+    timeLed.classList.toggle('warn', isWarn);
+    timerFill.classList.toggle('warn', isWarn);
+  }
+
+  function handleTimeout(correctAnswer){
+    if(locked) return;
+    locked = true;
+
+    const allBtns = optionsGrid.querySelectorAll('.opt');
+    allBtns.forEach(b => {
+      b.disabled = true;
+      if(Number(b.textContent) === correctAnswer) b.classList.add('correct');
+    });
+
+    feedback.textContent = `TIME'S UP — IT WAS ${correctAnswer}`;
+    feedback.className = 'feedback bad';
+
+    progressFill.style.width = `${((currentIndex + 1) / TOTAL_ROUNDS) * 100}%`;
+
+    setTimeout(advanceRound, 900);
+  }
+
+  function handleAnswer(btn, choice, correctAnswer){
+    if(locked) return;
+    locked = true;
+    stopTimer();
+
+    const allBtns = optionsGrid.querySelectorAll('.opt');
+    allBtns.forEach(b => b.disabled = true);
+
+    if(choice === correctAnswer){
+      btn.classList.add('correct');
+      score++;
+      scoreCounter.textContent = score;
+      feedback.textContent = 'CORRECT!';
+      feedback.className = 'feedback good';
+    } else {
+      btn.classList.add('wrong');
+      allBtns.forEach(b => {
+        if(Number(b.textContent) === correctAnswer) b.classList.add('correct');
+      });
+      feedback.textContent = `NOPE — IT WAS ${correctAnswer}`;
+      feedback.className = 'feedback bad';
+    }
+
+    progressFill.style.width = `${((currentIndex + 1) / TOTAL_ROUNDS) * 100}%`;
+
+    setTimeout(advanceRound, 900);
+  }
+
+  function advanceRound(){
+    currentIndex++;
+    if(currentIndex < TOTAL_ROUNDS){
+      renderQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults(){
+    stopTimer();
+    quizView.classList.add('hidden');
+    resultsView.classList.remove('hidden');
+    finalScore.textContent = `${score}/${TOTAL_ROUNDS}`;
+
+    let verdict;
+    if(score === TOTAL_ROUNDS) verdict = "Perfect run. Absolute machine.";
+    else if(score >= 8) verdict = "Sharp. Very sharp.";
+    else if(score >= 5) verdict = "Solid effort — run it back.";
+    else verdict = "Rusty gears. One more round?";
+    verdictText.textContent = verdict;
+  }
+
+  startBtn.addEventListener('click', startGame);
+  replayBtn.addEventListener('click', startGame);
+</script>
+
+</body>
+</html>
